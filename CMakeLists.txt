@@ -77,6 +77,21 @@ endif()
 # so there is no need to do this explicitly with check_language/enable_language,
 # etc.
 #
+# Fix for PyTorch 2.7.0 + CUDA 12.9 compatibility issue:
+# nvToolsExt has been deprecated in newer CUDA versions, but PyTorch's CMake
+# configuration still tries to link against it. We MUST create the dummy target
+# BEFORE find_package(Torch) to prevent CMake errors during configuration.
+# This needs to be done early and unconditionally to ensure the target exists
+# when PyTorch's CMake config tries to set properties on torch::nvtoolsext.
+if(NOT TARGET CUDA::nvToolsExt)
+  add_library(CUDA::nvToolsExt INTERFACE IMPORTED)
+  # Set some basic properties to make it a valid target
+  set_target_properties(CUDA::nvToolsExt PROPERTIES
+    INTERFACE_INCLUDE_DIRECTORIES ""
+    INTERFACE_LINK_LIBRARIES "")
+  message(STATUS "Created dummy CUDA::nvToolsExt target for compatibility with CUDA 12.9")
+endif()
+
 find_package(Torch REQUIRED)
 
 # Supported NVIDIA architectures.
